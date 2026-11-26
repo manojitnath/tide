@@ -343,7 +343,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 }
             }
         case "resize":
-            if !fromDash, let h = body["h"] as? Double, h.isFinite, h >= 200, h <= 1200 {
+            if !fromDash, let h = body["h"] as? Double, h.isFinite, h >= 100, h <= 1200 {
                 panelHeight = CGFloat(h)
                 if panel.isVisible { placePanel(recenter: false) } else { panel.setContentSize(NSSize(width: panelWidth, height: panelHeight)) }
             }
