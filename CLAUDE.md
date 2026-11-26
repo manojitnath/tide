@@ -12,7 +12,7 @@ A focus timer in the macOS menu bar. How it fits together, the timer rules and t
 - User data lives in `~/Library/Application Support/Tide/` (`Study Log.json`, `studyradio.state.json`, `tide.game.json`). Never overwrite it in tests; back it up first and restore it after.
 
 ## Rules from the owner
-- Keep it simple: a focus timer and Pomodoro. No skins. Game features stay quiet (a daily goal, streak, levels, badges), shown in one panel card and the Progress tab.
+- Keep it simple: a focus timer and Pomodoro. No skins. Game features stay quiet (a daily goal, streak, levels, badges), shown in the Progress tab and in short celebrations.
 - Out of scope: bedtime, sleep and habit tracking. Those belong to a separate accountability app, if it gets built. Music: use a separate app.
 - Font: Manrope (bundled in `src/fonts/`) for all text. Light and dark mode, short and clear text.
 - Use the shared tokens and parts in `src/tide.css`; no hand-typed sizes, colours, spacing or corners.

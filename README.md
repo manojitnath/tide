@@ -1,6 +1,6 @@
 # Tide
 
-A focus timer that lives in your Mac's menu bar. Click the time in the menu bar to open the timer: Pomodoro or count-up, and your streak and daily goal at a glance. Every session is logged by topic, a dashboard shows where your time went, and a daily goal, streak and badges keep you coming back.
+A focus timer that lives in your Mac's menu bar. Click the time in the menu bar to open the timer: Pomodoro or count-up, in one small card. Every session is logged by topic, a dashboard shows where your time went, and a daily goal, streak and badges keep you coming back.
 
 **[Download Tide for macOS](https://github.com/manojitnath/tide/releases/latest/download/Tide.zip)** (macOS 13 or later, see [Install](#install))
 
@@ -14,7 +14,7 @@ A focus timer that lives in your Mac's menu bar. Click the time in the menu bar 
 </p>
 
 <p>
-  <img src="docs/screenshots/panel-focus.png" width="32%" alt="The menu bar panel while focusing: the greeting, the clock card and the streak card">
+  <img src="docs/screenshots/panel-focus.png" width="32%" alt="The compact menu bar panel while focusing: the ring, the time and the Pause button">
   <img src="docs/screenshots/panel-paused.png" width="32%" alt="The panel when paused: Resume and End focus">
   <img src="docs/screenshots/panel-break.png" width="32%" alt="The panel in dark mode during a break">
 </p>
@@ -34,7 +34,7 @@ A focus timer that lives in your Mac's menu bar. Click the time in the menu bar 
 - **A nudge when you're idle:** after 30 minutes with no timer or break running, a macOS notification (with a sound) suggests starting a session. Hover over it and press **Let's start** to start counting up without opening the panel. Notifications use the **Alerts** style, so they stay on screen until you answer; you can change that in System Settings → Notifications → Tide. There are no notifications between 10 PM and 5 AM.
 - **Fair logging:** a Pomodoro you end early isn't counted, and neither is under a minute of counting up.
 - **Study log:** every counted session is saved with its topic. Recent topics are one click away.
-- **Daily goal, streak and level:** the panel greets you and shows your streak (days you reach your daily goal, 2 hours by default) and today's progress. Every focused minute is 1 XP; levels go from Drop to King tide. Vacation mode pauses the streak.
+- **Daily goal, streak and level:** the **Progress** tab shows your streak (days you reach your daily goal, 2 hours by default) and today's progress; the panel stays small and shows today's focus when you're ready to start. Every focused minute is 1 XP; levels go from Drop to King tide. Vacation mode pauses the streak.
 - **Categories and goals:** group topics into categories like Learning or Content (a topic can be in several), and set a daily or weekly goal for each in **Settings → Categories**. Progress shows in the **Progress** tab, and you can pick or change categories when you save a session. Category chips are only in the panel's end-of-session question, so answering from the Island saves the topic without changing its categories. The streak still depends only on the daily focus goal.
 - **Music** isn't built in: play it from any music app alongside Tide.
 - **Badges:** 16 to unlock for focus hours, streaks and a few specials, in the **Progress** tab of the dashboard. Hover over one to see what it's for.
@@ -56,7 +56,7 @@ A focus timer that lives in your Mac's menu bar. Click the time in the menu bar 
    xattr -cr "/Applications/Tide.app"
    ```
 
-Tide has no Dock icon: look for the timer icon in the menu bar. Right-click it for a small menu (Dashboard, Settings, Check for Updates, Quit); in the panel, the round button next to the greeting opens Dashboard, Settings, the theme (match the Mac, light or dark) and Quit.
+Tide has no Dock icon: look for the timer icon in the menu bar. Right-click it for a small menu (Dashboard, Settings, Check for Updates, Quit); in the panel, the bars button opens the dashboard and the `···` button opens Settings, the theme (match the Mac, light or dark) and Quit.
 
 ## Updates
 

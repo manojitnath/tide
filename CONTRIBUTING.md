@@ -30,15 +30,15 @@
 
 ## Timer rules
 
-- Look: light mode is a soft blue-grey; the clock card is bright blue (`#1f5cf2`) with rings in the corner; the state shows in its pill, progress line and a soft glow (none when ready, light blue focusing, amber paused, green on a break). Dark mode is near-black (`#161616`), the clock card black with a soft glow of the state's colour. Cards use 20px corners, the same as the panel. Every gap between cards is 12px. Both use the same bevel: a lit top edge, a soft lower edge and a shadow below each card. All text uses Manrope (`--font`), except the log folder path (system monospace).
+- Look: the panel is one compact card (320px, 20px corners): a 58px ring with a timer icon (a cup on a break) that fills as the block runs, the time beside it, and one status line under the time in the state's colour (amber when ready or paused, blue while focusing, green on a break; `--amber`, `--blue`, `--green`). Below is the button row. Light mode is a soft blue-grey, dark mode near-black. All text uses Manrope (`--font`), except the log folder path (system monospace). The streak and goal are not in the panel; they're in the dashboard's Progress tab and the celebrations.
 - Game (`game.js`), all worked out from the log: the **streak** counts days that reach the daily goal (`goalMin`, 120 by default); vacation days (`vacation` date ranges) are skipped, and today can still be closed. **Levels**: 1 XP per focused minute, level n needs 150·(n−1)² XP. **Badges**: focus hours (10 to 1,000), best streak (7 to 365) and specials; a new one, a new level or a reached goal shows in the Island once nothing else is asked (`checkUnlocks`, remembered in the state as `badgesSeen`, `levelSeen`, `goalSeen`).
 - **Categories** are in `tide.game` as `categories` (`{id, name, color, goalMin, per}`, where `per` is `'day'` or `'week'`) and `topicCats` (`{topicKey: [categoryId]}`, keyed by `Game.topicKey`). `Game.categoryProgress(logs, g, now)` counts a session toward every category its topic belongs to, by start time: daily goals count today, weekly goals count from Monday. `Game.PALETTE` (in `game.js`) holds the shared 10 colours for topics and categories. Category chips appear only in the panel's end-of-session question; answering from the Island saves the topic but leaves `topicCats` unchanged.
 - macOS notifications (the idle nudge, update notices) stay quiet from 10 PM to 5 AM (`quietHours`); a manual Check for Updates still answers.
 - Sessions can be edited in the dashboard (`openEdit`): topic, start and end (end before start means past midnight) and focus time, which can't be longer than the session. Moving the times keeps the paused minutes the same. Saving shows a toast with Undo. **+ Add session** opens the same dialog with a date field, set to the last hour; future sessions are refused.
 - Clicking the time cycles count up → Pomodoro 30 → 60 → 90. Breaks: 5, 15 and 20 minutes (`BREAK_FOR`); a break started from count up is 5 minutes. Naming: **the Island** is the card that drops from the notch; **notifications** are macOS's own (the idle nudge, updates).
-- Buttons by state: idle *Start Focus*; focusing *Pause*; paused *Resume, End focus*; break *Pause, Skip break*; break paused *Resume, Start Focus*. There is no manual break: breaks aren't logged, so ending focus and starting again later does the same. A break is only offered after a finished Pomodoro block.
-- Buttons sit side by side (`.duo`): the main action solid blue, a second one a raised pill.
-- Short notes ("Under 1 min, so not logged.") replace the line under the clock for a few seconds (`say()`). Dashboard, Settings, Theme and Quit are in the round-button menu at the top right of the panel, next to the greeting; the streak chip sits in the clock card. Theme cycles Match the Mac → Light → Dark; the app saves it (`theme` in UserDefaults) and sets `NSApp.appearance`, so every window follows.
+- Buttons by state: idle *Clock in*; focusing *Pause*; paused *Resume, End focus*; break *Pause, Skip break*; break paused *Resume, Start focus*. There is no manual break: breaks aren't logged, so ending focus and starting again later does the same. A break is only offered after a finished Pomodoro block.
+- The button row (`#actions`): the main action is a wide blue button with an icon; a second action is a 48px square icon button (with a tooltip); the last square button (bars) opens the dashboard. Question buttons still sit side by side (`.duo`).
+- Short notes ("Under 1 min, so not logged.") replace the status line under the time for a few seconds (`say()`). When ready, the status line shows the greeting and today's focus. Settings, Theme and Quit are in the `···` menu at the top right of the panel. Theme cycles Match the Mac → Light → Dark; the app saves it (`theme` in UserDefaults) and sets `NSApp.appearance`, so every window follows.
 - A finished block asks *Log it / Keep going*. Log it asks the topic, then *Take break / Start Focus*. Keep going adds a 30-minute block, logged as one session with the first; ending it early asks *Log it / Keep going* again.
 - Ending a Pomodoro early isn't logged; count-up under a minute isn't logged; breaks aren't logged. A finished break asks *Start Focus / +5 min*.
 - A session running when the app quits comes back paused, counting time up to the last save.
@@ -56,11 +56,11 @@
 | `--text-metric-lg` | 40 | level |
 | `--text-metric` | 34 | dashboard stat |
 | `--text-title` | 30 | page title |
-| `--text-metric-sm` | 26 | streak and goal values |
+| `--text-metric-sm` | 26 | dashboard values |
 | `--text-heading` | 18 | card, dialog and Island titles |
 | `--text-subheading` | 16 | question title and buttons |
-| `--text-lede` | 15 | greeting, Island input and buttons |
-| `--text-body-lg` | 14 | inputs and streak chip |
+| `--text-lede` | 15 | Island input and buttons |
+| `--text-body-lg` | 14 | inputs and the panel's status line |
 | `--text-body` | 13 | body text |
 | `--text-small` | 12 | secondary text |
 | `--text-caption` | 11 | labels |
@@ -88,10 +88,10 @@
 - In a browser, data is kept in localStorage, not in your real log.
 - After `./build.sh --install`, check the real app: the panel opens from the menu bar, a session logs, and the timer keeps running with the panel closed.
 - README images: serve the project root (`python3 -m http.server 8765`) and render with headless Chrome.
-  - Screenshots go through `docs/promo/shot.html`, which shows one demo page at a set size. `&name=` sets the greeting's name. For example:
+  - Screenshots go through `docs/promo/shot.html`, which shows one demo page at a set size. For example:
 
     ```bash
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=2 --blink-settings=preferredColorScheme=1 --window-size=380,560 --screenshot=docs/screenshots/panel-focus.png "http://127.0.0.1:8765/docs/promo/shot.html?w=380&h=560&src=..%2F..%2Fsrc%2Fpanel.html%3Fdemo%3Dfocus%26name%3DManojit"
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=2 --blink-settings=preferredColorScheme=1 --window-size=380,560 --screenshot=docs/screenshots/panel-focus.png "http://127.0.0.1:8765/docs/promo/shot.html?w=380&h=560&src=..%2F..%2Fsrc%2Fpanel.html%3Fdemo%3Dfocus"
     ```
 
     `preferredColorScheme=0` gives dark mode.
