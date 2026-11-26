@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../src/tide.css">
+<style>
+@font-face{font-family:Manrope;src:url(../../src/fonts/Manrope.ttf) format("truetype");font-weight:200 800}
+:root{--font:Manrope,sans-serif;--bg:linear-gradient(#f7f8fc,#eceff6);--btn:linear-gradient(var(--white),#f1f3f8);--ring:rgba(20,40,90,.1);--amber:#c98a12;--blue:#1f5cf2;--green:#2f9e44}
+@media (prefers-color-scheme: dark){:root{--bg:linear-gradient(#262628,#1e1e20);--btn:linear-gradient(#333,#2a2a2a);--ring:rgba(255,255,255,.1);--amber:#f4c15d;--blue:#7fb0ff;--green:#8fd86a}}
+*{box-sizing:border-box}
+body{margin:0;padding:var(--space-12);background:#dde5f8;font:var(--weight-regular) var(--text-body)/1.35 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+@media (prefers-color-scheme: dark){body{background:#0a0a0a}}
+h1{font:var(--weight-bold) var(--text-heading) var(--font);margin:0 0 var(--space-8)}
+.grid{display:grid;grid-template-columns:repeat(2,320px);gap:var(--space-11) var(--space-12)}
+.cap{font-size:var(--text-small);color:var(--muted);font-weight:var(--weight-semibold);margin-bottom:var(--space-3)}
+.panel{width:320px;padding:var(--space-7) var(--space-7) var(--space-7);border-radius:var(--radius-xl);background:var(--bg);display:flex;flex-direction:column;gap:var(--space-7);position:relative;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(20,40,90,.12),0 22px 50px rgba(20,40,90,.25)}
+@media (prefers-color-scheme: dark){.panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 .5px rgba(255,255,255,.12),0 22px 50px rgba(0,0,0,.6)}}
+.top{display:flex;align-items:center;gap:var(--space-7);padding-right:var(--space-11)}
+.glyph{width:58px;height:58px;flex:none;position:relative;display:grid;place-items:center;color:var(--c)}
+.glyph svg.r{position:absolute;inset:0;transform:rotate(-90deg)}
+.glyph svg.i{width:26px;height:26px}
+.time{font:var(--weight-semibold) var(--text-metric-lg)/1 var(--font);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.sub{margin-top:var(--space-3);font-size:var(--text-body-lg);font-weight:var(--weight-semibold);color:var(--c);display:flex;align-items:center;gap:var(--space-3)}
+.sub i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.more{position:absolute;right:var(--space-6);top:var(--space-5);color:var(--muted)}
+.more svg{width:18px;height:18px}
+.row{display:flex;gap:var(--space-4)}
+.btn{height:42px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;gap:var(--space-4);font:var(--weight-semibold) var(--text-lede) var(--font);background:var(--btn);box-shadow:var(--shadow-chip);color:var(--ink)}
+.btn.main{flex:1;color:var(--white);background:linear-gradient(#3a72ff,#1f5cf2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,40,.15),0 8px 18px -8px rgba(31,92,242,.7)}
+.btn.sq{width:48px;flex:none}
+.btn svg{width:17px;height:17px}
+.c-amber{--c:var(--amber)}.c-blue{--c:var(--blue)}.c-green{--c:var(--green)}.c-muted{--c:var(--muted)}
+</style></head><body>
+<h1 id="h"></h1>
+<div class="grid" id="g"></div>
+<script>
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+document.getElementById('h').textContent = 'Compact panel · ' + (dark ? 'dark' : 'light');
+const ICON = {
+  timer:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5"/></svg>',
+  cup:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 10.5h1.5a2.5 2.5 0 0 1 0 5h-1.5M9 3.5v2M12.5 3.5v2"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
+  skip:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.5 6v12l9-6zM16 6h3v12h-3z"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  bars:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="11" width="3.4" height="8" rx="1"/><rect x="10.3" y="5" width="3.4" height="14" rx="1"/><rect x="16.6" y="8" width="3.4" height="11" rx="1"/></svg>'};
+const ring = p => `<svg class="r" viewBox="0 0 58 58"><circle cx="29" cy="29" r="26" fill="none" stroke="var(--ring)" stroke-width="4"/>${p ? `<circle cx="29" cy="29" r="26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/>` : ''}</svg>`;
+const S = [
+  ['Ready', 'c-amber', 0, ICON.timer, '60:00', 'Good evening · 1h 30m today', [ICON.clock, 'Clock in']],
+  ['Focusing', 'c-blue', 40, ICON.timer, '36:09', 'Focus · ends 5:38 PM', [ICON.pause, 'Pause']],
+  ['Paused (second action as a small button)', 'c-amber', 40, ICON.timer, '36:09', 'Paused · 23m in', [ICON.play, 'Resume'], [ICON.stop, 'End focus']],
+  ['Break', 'c-green', 25, ICON.cup, '11:12', 'Break · ends 5:50 PM', [ICON.pause, 'Pause'], [ICON.skip, 'Skip break']],
+];
+document.getElementById('g').innerHTML = S.map(([cap, c, p, ic, t, sub, a, b]) => `<div><div class="cap">${cap}</div>
+<div class="panel ${c}">
+  <div class="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
+  <div class="top"><div class="glyph">${ring(p)}${ic}</div><div><div class="time">${t}</div><div class="sub">${p ? '' : ''}${sub}</div></div></div>
+  <div class="row"><div class="btn main">${a[0]}${a[1]}</div>${b ? `<div class="btn sq" title="${b[1]}">${b[0]}</div>` : ''}<div class="btn sq">${ICON.bars}</div></div>
+</div></div>`).join('');
+</script></body></html>
