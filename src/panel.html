@@ -237,10 +237,12 @@ function renderMsg() {
 }
 
 /* ---------- focus and breaks ---------- */
+// A blue flash around the screen edges when a block starts or ends.
+const flashEdges = () => native({type: 'edges', mode: 'flash'});
 function beginFocus() {
   present(null);
   Object.assign(S, {status: 'running', acc: 0, carry: 0, chained: false, lockPaused: false, blockMin: S.mode === 'pomo' ? S.pomoMin : 0, startedAt: Date.now(), segStart: Date.now()});
-  saveState(); render();
+  saveState(); render(); flashEdges();
 }
 function pauseFocus() { if (S.status !== 'running') return; S.acc += Date.now() - S.segStart; S.status = 'paused'; saveState(); render(); }
 function resumeFocus() { if (S.status !== 'paused') return; S.status = 'running'; S.lockPaused = false; S.segStart = Date.now(); saveState(); render(); }
@@ -259,7 +261,7 @@ function endFocus() {
   if (pomo && chained) { pending = {start: st, end: Date.now(), ms: total}; afterTopic = 'next'; present(N.chainEnd()); return; }
   if (pomo) say('Ended early, so not logged.');
   else if (total < MIN_LOG) say('Under 1 min, so not logged.');
-  else { pending = {start: st, end: Date.now(), ms: total}; afterTopic = ''; present(N.topic()); return; }
+  else { pending = {start: st, end: Date.now(), ms: total}; afterTopic = ''; present(N.topic()); flashEdges(); return; }
 }
 function startBreak(len) {
   len = len || breakFor(S.mode === 'pomo' ? S.pomoMin : 0);
@@ -273,7 +275,7 @@ function skipBreak() { S.status = 'idle'; saveState(); render(); }
 function keepGoing() {
   const p = pending; pending = null; present(null);
   Object.assign(S, {status: 'running', mode: 'pomo', carry: p ? p.ms : 0, startedAt: p ? p.start : Date.now(), chained: true, blockMin: KEEP_GOING, acc: 0, segStart: Date.now()});
-  saveState(); render();
+  saveState(); render(); flashEdges();
 }
 // The menu bar shortcut and the main button: start, pause or resume whatever is going.
 function start() {
@@ -328,7 +330,7 @@ function tick() {
   if (S.status === 'running' && S.mode === 'pomo' && elapsed() >= S.blockMin * MIN) {
     const total = S.carry + S.blockMin * MIN, st = S.startedAt;
     Object.assign(S, {status: 'idle', acc: 0, carry: 0, chained: false, segStart: 0, startedAt: 0});
-    saveState(); render(); chime();
+    saveState(); render(); chime(); flashEdges();
     pending = {start: st, end: Date.now(), ms: total}; afterTopic = 'next';
     present(N.done(total));
   }
@@ -469,7 +471,7 @@ function sessionLine(p) {
 
 /* ---------- drawing ---------- */
 const PIE = ['○', '◔', '◑', '◕', '●'];
-let lastMenu = null;
+let lastMenu = null, lastEdge = null;
 function renderClock() {
   const st = S.status, pomo = S.mode === 'pomo';
   let ms = 0, p = 0, hours = false;
@@ -511,6 +513,10 @@ function render() {
     A[+b.dataset.i].fn();
   };
   native({type: 'status', status: st});
+  // The screen edges rest amber while focus is paused, and are off otherwise. Sent when the value changes; the page
+  // start sends it once, so a session restored paused comes back with amber edges.
+  const edge = st === 'paused' ? 'paused' : 'off';
+  if (edge !== lastEdge) { lastEdge = edge; native({type: 'edges', mode: edge}); }
   renderMsg(); renderClock();
 }
 

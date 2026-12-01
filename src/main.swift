@@ -8,6 +8,7 @@ import WebKit
 import UserNotifications
 import ServiceManagement
 import Carbon
+import QuartzCore
 
 // A borderless window that can still take typing (for the session topic).
 final class PanelWindow: NSWindow {
@@ -18,6 +19,66 @@ final class PanelWindow: NSWindow {
 // A web view that acts on the first click even while another app is active, so the Island's buttons need one click.
 final class FirstClickWebView: WKWebView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+// A click-through window for the screen edges: it never takes clicks or focus.
+final class EdgeWindow: NSWindow {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+// One screen's inner glow: a 2pt border and a soft gradient down each edge, drawn in the window's layer.
+final class EdgeView: NSView {
+    static let blue = NSColor(srgbRed: 31 / 255.0, green: 92 / 255.0, blue: 242 / 255.0, alpha: 1).cgColor
+    static let amber = NSColor(srgbRed: 245 / 255.0, green: 176 / 255.0, blue: 40 / 255.0, alpha: 1).cgColor
+    private let depth: CGFloat = 70
+    private let border = CALayer()
+    // top, bottom, left, right
+    private let sides = (0..<4).map { _ in CAGradientLayer() }
+    private var color = EdgeView.blue
+
+    // The border and the four gradients take the state's colour.
+    var glow: CGColor {
+        get { color }
+        set {
+            color = newValue
+            border.borderColor = color.copy(alpha: 0.9)
+            let clear = color.copy(alpha: 0) ?? color
+            for side in sides { side.colors = [color.copy(alpha: 0.55) ?? color, clear] }
+        }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        border.borderWidth = 2
+        layer?.addSublayer(border)
+        sides.forEach { layer?.addSublayer($0) }
+        glow = color
+        placeSides()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layout() {
+        super.layout()
+        placeSides()
+    }
+
+    // The border follows the view; each gradient starts at its edge and fades inward.
+    private func placeSides() {
+        let b = bounds, d = depth
+        border.frame = b
+        sides[0].frame = CGRect(x: 0, y: b.height - d, width: b.width, height: d)
+        sides[1].frame = CGRect(x: 0, y: 0, width: b.width, height: d)
+        sides[2].frame = CGRect(x: 0, y: 0, width: d, height: b.height)
+        sides[3].frame = CGRect(x: b.width - d, y: 0, width: d, height: b.height)
+        sides[0].startPoint = CGPoint(x: 0.5, y: 1); sides[0].endPoint = CGPoint(x: 0.5, y: 0)
+        sides[1].startPoint = CGPoint(x: 0.5, y: 0); sides[1].endPoint = CGPoint(x: 0.5, y: 1)
+        sides[2].startPoint = CGPoint(x: 0, y: 0.5); sides[2].endPoint = CGPoint(x: 1, y: 0.5)
+        sides[3].startPoint = CGPoint(x: 1, y: 0.5); sides[3].endPoint = CGPoint(x: 0, y: 0.5)
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
@@ -39,6 +100,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var lastNoticeId = -1
     let islandWidth: CGFloat = 360
     var activity: NSObjectProtocol?
+    var edgeWindows: [NSWindow] = []
+    var edgeMode = "off"        // what the edges show now: flash, paused or off
+    var edgeSteady = "off"      // where they rest after a flash
+    var edgeFlashRun = 0        // a new flash restarts the one showing
     let panelWidth: CGFloat = 320
     let supportDir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     lazy var stateDir = supportDir.appendingPathComponent("Tide")
@@ -76,9 +141,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Focus timer")
         buildPanel()
         buildIsland()
+        buildEdgeWindows()
         buildStatusItem()
         registerHotKey()
         watchForLockAndSleep()
+        // Screens come and go; the edge windows follow.
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil, queue: .main) { [weak self] _ in self?.screensChanged() }
         // A backstop for the page's own clock: tick every second even if WebKit slows the hidden page down.
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.web.evaluateJavaScript("window.tick && tick()")
@@ -86,8 +155,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         // Look for a newer release now and once a day.
         checkForUpdate()
         Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { [weak self] _ in self?.checkForUpdate() }
-        // Testing: `open -a "Tide" --args --test-island done` (or break, topic) shows that question in the Island.
         let args = CommandLine.arguments
+        // Testing: `open -a "Tide" --args --test-edges flash` (or paused) shows the screen edges.
+        if let i = args.firstIndex(of: "--test-edges") {
+            let kind = i + 1 < args.count ? args[i + 1] : "flash"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                if kind == "paused" {
+                    self?.setEdges(mode: "paused")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self?.setEdges(mode: "off") }
+                } else {
+                    self?.setEdges(mode: "flash")
+                }
+            }
+        }
+        // Testing: `open -a "Tide" --args --test-island done` (or break, topic) shows that question in the Island.
         if let i = args.firstIndex(of: "--test-island") {
             let kind = i + 1 < args.count ? args[i + 1] : "done"
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
@@ -110,6 +191,127 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
 
     func lockPause() { web.evaluateJavaScript("window.lockPause && lockPause()") }
+
+    // MARK: screen edges
+
+    // A coloured glow around the edge of every screen: a blue flash when a block starts or ends, amber while paused,
+    // and off otherwise. The windows are click-through and never take focus.
+    func buildEdgeWindows() {
+        edgeWindows.forEach { $0.orderOut(nil) }
+        edgeWindows = NSScreen.screens.map { screen in
+            let window = EdgeWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.hasShadow = false
+            window.ignoresMouseEvents = true
+            window.level = .screenSaver
+            window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+            window.isReleasedWhenClosed = false
+            window.alphaValue = 0
+            window.contentView = EdgeView(frame: NSRect(origin: .zero, size: screen.frame.size))
+            return window
+        }
+    }
+
+    // A screen was added, removed or resized: rebuild the windows and put the steady state back.
+    func screensChanged() {
+        buildEdgeWindows()
+        edgeFlashRun += 1   // any flash in flight was drawn on the old windows
+        edgeMode = edgeSteady
+        if edgeSteady == "paused" {
+            showEdges(EdgeView.amber, from: 1)
+        }
+    }
+
+    func setEdges(mode: String) {
+        switch mode {
+        case "flash":
+            flashEdges()
+        case "paused":
+            edgeSteady = "paused"
+            if edgeMode != "flash" { steadyEdges("paused") }
+        default:
+            edgeSteady = "off"
+            if edgeMode != "flash" { steadyEdges("off") }
+        }
+    }
+
+    // Block starts or ends: blue, in over half a second, held, then out; then back to the steady mode.
+    func flashEdges() {
+        edgeFlashRun += 1
+        let run = edgeFlashRun
+        edgeMode = "flash"
+        showEdges(EdgeView.blue, from: 0)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            setEdgesAlpha(1)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self, self.edgeFlashRun == run else { return }
+                self.settleEdges()
+            }
+            return
+        }
+        animateEdgesAlpha(1, duration: 0.5)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 + 1.6) { [weak self] in
+            guard let self, self.edgeFlashRun == run else { return }
+            self.animateEdgesAlpha(0, duration: 0.9) { [weak self] in
+                guard let self, self.edgeFlashRun == run else { return }
+                self.settleEdges()
+            }
+        }
+    }
+
+    // After a flash: amber while paused, nothing otherwise.
+    func settleEdges() {
+        edgeMode = edgeSteady
+        steadyEdges(edgeSteady)
+    }
+
+    // The steady mode. Paused fades in and stays; off fades out and hides.
+    func steadyEdges(_ mode: String) {
+        edgeMode = mode
+        if mode == "paused" {
+            showEdges(EdgeView.amber, from: edgeWindows.first?.alphaValue ?? 0)
+            animateEdgesAlpha(1, duration: 0.5)
+        } else {
+            animateEdgesAlpha(0, duration: 0.5) { [weak self] in
+                guard let self, self.edgeMode == "off" else { return }
+                self.edgeWindows.forEach { $0.orderOut(nil) }
+            }
+        }
+    }
+
+    // Put the colour on every screen's overlay, at the given fade.
+    func showEdges(_ color: CGColor, from alpha: CGFloat) {
+        if edgeWindows.count != NSScreen.screens.count { buildEdgeWindows() }
+        for (i, screen) in NSScreen.screens.enumerated() where i < edgeWindows.count {
+            let window = edgeWindows[i]
+            window.setFrame(screen.frame, display: false)
+            (window.contentView as? EdgeView)?.glow = color
+            window.alphaValue = alpha
+            if !window.isVisible { window.orderFrontRegardless() }
+        }
+    }
+
+    func setEdgesAlpha(_ alpha: CGFloat) {
+        edgeWindows.forEach { $0.alphaValue = alpha }
+    }
+
+    // With Reduce Motion on, the fades are skipped and the change is instant.
+    func animateEdgesAlpha(_ alpha: CGFloat, duration: TimeInterval, then: (() -> Void)? = nil) {
+        guard !edgeWindows.isEmpty else { return }
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            setEdgesAlpha(alpha)
+            then?()
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            for window in edgeWindows { window.animator().alphaValue = alpha }
+        } completionHandler: {
+            then?()
+        }
+    }
 
     // MARK: pages
 
@@ -367,6 +569,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             // Running timer next to the menu bar icon; empty when no session is going.
             let text = body["text"] as? String ?? ""
             statusItem.button?.title = text.isEmpty ? "" : " " + text
+        case "edges":
+            if !fromDash, let mode = body["mode"] as? String, ["flash", "paused", "off"].contains(mode) {
+                setEdges(mode: mode)
+            }
         case "notice":
             if !fromDash { showNotice(body["notice"] as? [String: Any]) }
         case "showPanel":
