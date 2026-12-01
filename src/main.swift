@@ -78,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         buildIsland()
         buildStatusItem()
         registerHotKey()
+        watchForLockAndSleep()
         // A backstop for the page's own clock: tick every second even if WebKit slows the hidden page down.
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.web.evaluateJavaScript("window.tick && tick()")
@@ -94,6 +95,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             }
         }
     }
+
+    // MARK: lock and sleep
+
+    // Locking the Mac, closing the lid, sleeping or fast user switching pauses the focus timer;
+    // waking up changes nothing, so only Resume starts it again.
+    func watchForLockAndSleep() {
+        let space = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            _ = space.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.lockPause() }
+        }
+        _ = DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.screenIsLocked"),
+                                                                object: nil, queue: .main) { [weak self] _ in self?.lockPause() }
+    }
+
+    func lockPause() { web.evaluateJavaScript("window.lockPause && lockPause()") }
 
     // MARK: pages
 

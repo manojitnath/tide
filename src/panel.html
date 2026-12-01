@@ -180,7 +180,7 @@ let G = Game.settings(store.get('tide.game', {}));
 window.__syncGame = data => { G = Game.settings(data); render(); };
 const saveGame = () => store.set('tide.game', G);
 const S = Object.assign({status: 'idle', mode: 'pomo', pomoMin: 30, startedAt: 0, segStart: 0, acc: 0, carry: 0, chained: false, blockMin: 30,
-  breakEnds: 0, breakLeft: 0, breakTotal: 0, lastSeen: 0}, store.get('studyradio.state', {}));
+  breakEnds: 0, breakLeft: 0, breakTotal: 0, lastSeen: 0, lockPaused: false}, store.get('studyradio.state', {}));
 if (!BLOCKS.includes(S.pomoMin)) S.pomoMin = 30;
 if (!S.blockMin) S.blockMin = S.pomoMin;
 let restored = false;
@@ -226,7 +226,7 @@ function statusLine() {
   if (st === 'running') return pomo
     ? `${S.chained ? 'Keep going' : 'Focus'} · ends ${fmtTime(Date.now() + S.blockMin * MIN - elapsed())}`
     : `Focus · started ${fmtTime(S.startedAt)}`;
-  if (st === 'paused') return `Paused · ${dur(elapsed() + S.carry)} in`;
+  if (st === 'paused') return S.lockPaused ? 'Paused when the Mac locked' : `Paused · ${dur(elapsed() + S.carry)} in`;
   if (st === 'break') return `Break · ends ${fmtTime(S.breakEnds)}`;
   return 'Break paused';
 }
@@ -239,16 +239,22 @@ function renderMsg() {
 /* ---------- focus and breaks ---------- */
 function beginFocus() {
   present(null);
-  Object.assign(S, {status: 'running', acc: 0, carry: 0, chained: false, blockMin: S.mode === 'pomo' ? S.pomoMin : 0, startedAt: Date.now(), segStart: Date.now()});
+  Object.assign(S, {status: 'running', acc: 0, carry: 0, chained: false, lockPaused: false, blockMin: S.mode === 'pomo' ? S.pomoMin : 0, startedAt: Date.now(), segStart: Date.now()});
   saveState(); render();
 }
 function pauseFocus() { if (S.status !== 'running') return; S.acc += Date.now() - S.segStart; S.status = 'paused'; saveState(); render(); }
-function resumeFocus() { if (S.status !== 'paused') return; S.status = 'running'; S.segStart = Date.now(); saveState(); render(); }
+function resumeFocus() { if (S.status !== 'paused') return; S.status = 'running'; S.lockPaused = false; S.segStart = Date.now(); saveState(); render(); }
+// The app calls this when the Mac locks, sleeps or switches user. Breaks keep running: they're time away anyway.
+window.lockPause = () => {
+  if (S.status !== 'running') return;
+  S.lockPaused = true;
+  pauseFocus();
+};
 // Ending early: an unfinished Pomodoro isn't counted, and neither is under a minute of counting up.
 // Time spent "keeping going" after a full block is always offered for the log.
 function endFocus() {
   const total = S.carry + elapsed(), st = S.startedAt, pomo = S.mode === 'pomo', chained = S.chained;
-  Object.assign(S, {status: 'idle', acc: 0, carry: 0, chained: false, segStart: 0, startedAt: 0});
+  Object.assign(S, {status: 'idle', acc: 0, carry: 0, chained: false, lockPaused: false, segStart: 0, startedAt: 0});
   saveState(); render();
   if (pomo && chained) { pending = {start: st, end: Date.now(), ms: total}; afterTopic = 'next'; present(N.chainEnd()); return; }
   if (pomo) say('Ended early, so not logged.');
@@ -304,7 +310,16 @@ window.startCountUp = () => {
   present(null); S.mode = 'free'; beginFocus();
 };
 let lastMinute = -1;
+// When the app's lock or sleep notice is missed (the page may be frozen first), a long gap between ticks
+// means the Mac was away: pause at the last tick, so the sleep time is never counted as focus.
+let lastTick = Date.now();
 function tick() {
+  const now = Date.now();
+  if (S.status === 'running' && now - lastTick > 90 * 1000) {
+    S.acc += Math.max(0, lastTick - S.segStart);
+    S.status = 'paused'; S.lockPaused = true; saveState(); render();
+  }
+  lastTick = now;
   nudgeCheck();
   const minute = Math.floor(Date.now() / MIN);
   if (minute !== lastMinute) renderMsg();
@@ -543,15 +558,16 @@ if (restored) say('Paused while the app was closed.', 10000);
 setInterval(tick, 250);
 setInterval(() => { if (S.status === 'running') saveState(); }, 5000);
 addEventListener('pagehide', saveState);
-// ?demo previews states for screenshots: focus (default), idle, paused, break, done, topic.
+// ?demo previews states for screenshots: focus (default), idle, paused, locked, break, done, topic.
 const params = new URLSearchParams(location.search);
 if (params.has('demo')) {
   const kind = params.get('demo') || 'focus', d0 = dayStart(Date.now());
   const mk = (day, h, min, topic) => ({id: day + '-' + h, start: d0 - day * DAY + h * 36e5, end: d0 - day * DAY + h * 36e5 + min * MIN, ms: min * MIN, topic});
   logs = [mk(0, .1, 30, 'Security+ notes'), mk(0, .05, 60, 'Linear algebra'), mk(1, 9, 130, 'AWS AI Practitioner'), mk(2, 10, 125, 'Reading'), mk(3, 11, 150, 'System design'), mk(4, 6.5, 120, 'Reading'), mk(5, 9, 95, 'System design')];
   Object.assign(S, {mode: 'pomo', pomoMin: 60, blockMin: 60, status: 'idle'});
-  if (kind === 'focus' || kind === 'paused') Object.assign(S, {status: 'running', startedAt: Date.now() - 23 * MIN - 47e3, segStart: Date.now() - 23 * MIN - 47e3, acc: 0});
+  if (kind === 'focus' || kind === 'paused' || kind === 'locked') Object.assign(S, {status: 'running', startedAt: Date.now() - 23 * MIN - 47e3, segStart: Date.now() - 23 * MIN - 47e3, acc: 0});
   if (kind === 'paused') pauseFocus();
+  if (kind === 'locked') lockPause();
   if (kind === 'break') Object.assign(S, {status: 'break', breakTotal: 15 * MIN, breakEnds: Date.now() + 11 * MIN + 12e3});
   render();
   if (kind === 'done') { pending = {start: Date.now() - 60 * MIN, end: Date.now(), ms: 60 * MIN}; afterTopic = 'next'; present(N.done(60 * MIN)); }
