@@ -56,20 +56,16 @@ p.lede{margin:0 0 var(--space-8);color:var(--muted);font-size:var(--text-body-lg
 .note{margin-top:var(--space-4);font-size:var(--text-small);color:var(--muted);max-width:320px}
 </style></head><body>
 <h1 id="h"></h1>
-<p class="lede">Task 07 · a break locks the screen. Blue edges while on a break, nothing while focusing, a green flash when a block ends.</p>
+<p class="lede">Task 07 · the screen edges flash blue for a moment when a block starts and when it ends (with the chime). Locking or sleeping the Mac pauses focus.</p>
 <div class="screens">
-  <div><div class="cap">Block done · green glow (fades in, holds ~2 s, fades out)</div>
-    <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow done"></div><span class="tag">Block done</span></div></div>
-  <div><div class="cap">Unlocked during a break · blue edges stay, the Island asks</div>
-    <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow focus"></div>
-    <div class="isl"><div><b>On a break · 3 min left</b><span>Continue locks the screen again.</span></div><div class="bb"><i>End break</i><i class="p">Continue break</i></div></div>
-    <span class="tag">Break · locked again on Continue</span></div></div>
+  <div><div class="cap">Block starts or ends · blue flash (fades in, holds ~2 s, fades out)</div>
+    <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow focus"></div><span class="tag">Block starts · Block ends + chime</span></div></div>
+  <div><div class="cap">Mac locked or asleep · focus paused, only Resume starts it</div>
+    <div id="g"></div></div>
 </div>
-<h2>Panel · break inside a session (green dot = new button)</h2>
-<div class="grid" id="g"></div>
 <script>
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-document.getElementById('h').textContent = 'Edge glow and breaks · ' + (dark ? 'dark' : 'light');
+document.getElementById('h').textContent = 'Screen edges and pause on lock · ' + (dark ? 'dark' : 'light');
 const ICON = {
   timer:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5"/></svg>',
   cup:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 10.5h1.5a2.5 2.5 0 0 1 0 5h-1.5M9 3.5v2M12.5 3.5v2"/></svg>',
@@ -80,14 +76,10 @@ const ICON = {
 const ring = p => `<svg class="r" viewBox="0 0 58 58"><circle cx="29" cy="29" r="26" fill="none" stroke="var(--ring)" stroke-width="4"/>${p ? `<circle cx="29" cy="29" r="26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${p} 100"/>` : ''}</svg>`;
 // [caption, colour, ring %, glyph, time, status, main [icon,label], squares [[icon,title,new]], note]
 const S = [
-  ['Paused', 'c-amber', 40, ICON.timer, '36:09', 'Paused · 23m in', [ICON.play, 'Resume'], [[ICON.cupBtn, 'Take a break', 1], [ICON.stop, 'End focus']],
-   'New cup button starts a break and locks the screen. The session stays open.'],
-  ['Break in a session', 'c-green', 30, ICON.cup, '3:28', 'Break · 23m focused', [ICON.play, 'Back to focus'], [[ICON.stop, 'End focus', 1]],
-   'Back to focus resumes the same session. End focus logs it (asks the topic).'],
-  ['Locked Mac', 'c-amber', 40, ICON.timer, '36:09', 'Paused when the Mac locked', [ICON.play, 'Resume'], [[ICON.cupBtn, 'Take a break'], [ICON.stop, 'End focus']],
-   'Locking or sleeping pauses focus. Only Resume starts it again.'],
+  ['', 'c-amber', 40, ICON.timer, '36:09', 'Paused when the Mac locked', [ICON.play, 'Resume'], [[ICON.stop, 'End focus']],
+   'Time while locked or asleep is not counted.'],
 ];
-document.getElementById('g').innerHTML = S.map(([cap, c, p, ic, t, sub, a, sq, note]) => `<div><div class="cap">${cap}</div>
+document.getElementById('g').innerHTML = S.map(([cap, c, p, ic, t, sub, a, sq, note]) => `<div>
 <div class="panel ${c}">
   <div class="more"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></div>
   <div class="top"><div class="glyph">${ring(p)}${ic}</div><div><div class="time">${t}</div><div class="sub">${sub}</div></div></div>
