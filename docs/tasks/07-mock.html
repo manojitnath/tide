@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="../../src/tide.css">
 <style>
 @font-face{font-family:Manrope;src:url(../../src/fonts/Manrope.ttf) format("truetype");font-weight:200 800}
-:root{--font:Manrope,sans-serif;--bg:linear-gradient(#f7f8fc,#eceff6);--btn:linear-gradient(var(--white),#f1f3f8);--ring:rgba(20,40,90,.1);--amber:#c98a12;--blue:#1f5cf2;--green:#2f9e44;--glow-done:52,199,89;--glow-focus:31,92,242}
+:root{--font:Manrope,sans-serif;--bg:linear-gradient(#f7f8fc,#eceff6);--btn:linear-gradient(var(--white),#f1f3f8);--ring:rgba(20,40,90,.1);--amber:#c98a12;--blue:#1f5cf2;--green:#2f9e44;--glow-done:52,199,89;--glow-focus:31,92,242;--glow-paused:245,176,40}
 @media (prefers-color-scheme: dark){:root{--bg:linear-gradient(#262628,#1e1e20);--btn:linear-gradient(#333,#2a2a2a);--ring:rgba(255,255,255,.1);--amber:#f4c15d;--blue:#7fb0ff;--green:#8fd86a}}
 *{box-sizing:border-box}
 body{margin:0;padding:var(--space-12);background:#dde5f8;font:var(--weight-regular) var(--text-body)/1.35 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
@@ -23,7 +23,7 @@ p.lede{margin:0 0 var(--space-8);color:var(--muted);font-size:var(--text-body-lg
 /* the glow: an inner shadow around every edge of the screen, click-through */
 .glow{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
  box-shadow:inset 0 0 0 2px rgba(var(--g),.9),inset 0 0 18px 4px rgba(var(--g),.75),inset 0 0 60px 14px rgba(var(--g),.35)}
-.glow.done{--g:var(--glow-done)}.glow.focus{--g:var(--glow-focus)}
+.glow.done{--g:var(--glow-done)}.glow.focus{--g:var(--glow-focus)}.glow.paused{--g:var(--glow-paused)}
 /* the Island over the pretend desktop, scaled down */
 .isl{position:absolute;left:50%;top:14px;width:360px;margin-left:-180px;transform:scale(.62);transform-origin:top center;color:var(--white);background:#1f5cf2;border-radius:var(--radius-2xl);padding:var(--space-8);display:flex;flex-direction:column;gap:var(--space-7);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(0,0,40,.35)}
 @media (prefers-color-scheme: dark){.isl{background:#1c1c1c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 14px 30px rgba(0,0,0,.5)}}
@@ -56,10 +56,12 @@ p.lede{margin:0 0 var(--space-8);color:var(--muted);font-size:var(--text-body-lg
 .note{margin-top:var(--space-4);font-size:var(--text-small);color:var(--muted);max-width:320px}
 </style></head><body>
 <h1 id="h"></h1>
-<p class="lede">Task 07 · the screen edges flash blue for a moment when a block starts and when it ends (with the chime). Locking or sleeping the Mac pauses focus.</p>
+<p class="lede">Task 07 · the screen edges flash blue for a moment when a block starts and when it ends (with the chime), and stay amber while paused. Locking or sleeping the Mac pauses focus.</p>
 <div class="screens">
   <div><div class="cap">Block starts or ends · blue flash (fades in, holds ~2 s, fades out)</div>
     <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow focus"></div><span class="tag">Block starts · Block ends + chime</span></div></div>
+  <div><div class="cap">Paused · amber edges stay until Resume or End focus</div>
+    <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow paused"></div><span class="tag">Paused</span></div></div>
   <div><div class="cap">Mac locked or asleep · focus paused, only Resume starts it</div>
     <div id="g"></div></div>
 </div>
