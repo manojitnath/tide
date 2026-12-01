@@ -24,6 +24,15 @@ p.lede{margin:0 0 var(--space-8);color:var(--muted);font-size:var(--text-body-lg
 .glow{position:absolute;inset:0;pointer-events:none;border-radius:inherit;
  box-shadow:inset 0 0 0 2px rgba(var(--g),.9),inset 0 0 18px 4px rgba(var(--g),.75),inset 0 0 60px 14px rgba(var(--g),.35)}
 .glow.done{--g:var(--glow-done)}.glow.focus{--g:var(--glow-focus)}
+/* the Island over the pretend desktop, scaled down */
+.isl{position:absolute;left:50%;top:14px;width:360px;margin-left:-180px;transform:scale(.62);transform-origin:top center;color:var(--white);background:#1f5cf2;border-radius:var(--radius-2xl);padding:var(--space-8);display:flex;flex-direction:column;gap:var(--space-7);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(0,0,40,.35)}
+@media (prefers-color-scheme: dark){.isl{background:#1c1c1c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 14px 30px rgba(0,0,0,.5)}}
+.isl b{font:var(--weight-bold) var(--text-heading)/1.15 var(--font)}
+.isl span{display:block;margin-top:var(--space-2);font-size:var(--text-body);color:rgba(255,255,255,.8)}
+.isl .bb{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5)}
+.isl .bb i{font:normal var(--weight-bold) var(--text-lede)/42px var(--font);height:42px;text-align:center;border-radius:var(--radius-pill);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.isl .bb i.p{background:var(--white);color:#1f5cf2;box-shadow:none}
+@media (prefers-color-scheme: dark){.isl .bb i.p{background:linear-gradient(#3a72ff,#1f5cf2);color:var(--white)}}
 .tag{position:absolute;right:12px;bottom:12px;font:var(--weight-semibold) var(--text-caption) var(--font);color:#fff;background:rgba(0,0,0,.35);padding:var(--space-2) var(--space-4);border-radius:var(--radius-pill)}
 .grid{display:grid;grid-template-columns:repeat(3,320px);gap:var(--space-11) var(--space-12)}
 .panel{width:320px;padding:var(--space-7);border-radius:var(--radius-xl);background:var(--bg);display:flex;flex-direction:column;gap:var(--space-7);position:relative;
@@ -47,12 +56,14 @@ p.lede{margin:0 0 var(--space-8);color:var(--muted);font-size:var(--text-body-lg
 .note{margin-top:var(--space-4);font-size:var(--text-small);color:var(--muted);max-width:320px}
 </style></head><body>
 <h1 id="h"></h1>
-<p class="lede">Task 07 · the screen edges glow when a block or a break ends, and a break can be taken in the middle of a session.</p>
+<p class="lede">Task 07 · a break locks the screen. Blue edges while on a break, nothing while focusing, a green flash when a block ends.</p>
 <div class="screens">
   <div><div class="cap">Block done · green glow (fades in, holds ~2 s, fades out)</div>
     <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow done"></div><span class="tag">Block done</span></div></div>
-  <div><div class="cap">Break over · blue glow, time to focus</div>
-    <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow focus"></div><span class="tag">Break over</span></div></div>
+  <div><div class="cap">Unlocked during a break · blue edges stay, the Island asks</div>
+    <div class="screen"><div class="menubar"></div><div class="win"></div><div class="glow focus"></div>
+    <div class="isl"><div><b>On a break · 3 min left</b><span>Continue locks the screen again.</span></div><div class="bb"><i>End break</i><i class="p">Continue break</i></div></div>
+    <span class="tag">Break · locked again on Continue</span></div></div>
 </div>
 <h2>Panel · break inside a session (green dot = new button)</h2>
 <div class="grid" id="g"></div>
@@ -70,7 +81,7 @@ const ring = p => `<svg class="r" viewBox="0 0 58 58"><circle cx="29" cy="29" r=
 // [caption, colour, ring %, glyph, time, status, main [icon,label], squares [[icon,title,new]], note]
 const S = [
   ['Paused', 'c-amber', 40, ICON.timer, '36:09', 'Paused · 23m in', [ICON.play, 'Resume'], [[ICON.cupBtn, 'Take a break', 1], [ICON.stop, 'End focus']],
-   'New cup button starts a break. The session stays open.'],
+   'New cup button starts a break and locks the screen. The session stays open.'],
   ['Break in a session', 'c-green', 30, ICON.cup, '3:28', 'Break · 23m focused', [ICON.play, 'Back to focus'], [[ICON.stop, 'End focus', 1]],
    'Back to focus resumes the same session. End focus logs it (asks the topic).'],
   ['Locked Mac', 'c-amber', 40, ICON.timer, '36:09', 'Paused when the Mac locked', [ICON.play, 'Resume'], [[ICON.cupBtn, 'Take a break'], [ICON.stop, 'End focus']],
