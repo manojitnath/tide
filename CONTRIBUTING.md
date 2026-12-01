@@ -23,7 +23,7 @@
 - **Both pages** are loaded with base URL `https://localhost/`, so the pages' storage stays in one place. The app injects `window.__NATIVE` and the saved files (`window.__STORE`) before the page's script runs; the dashboard also gets `window.__SETTINGS` and `window.__TAB`.
 - **Page to app:** `window.webkit.messageHandlers.native.postMessage({type, ...})`. Types:
   - `store`: save a key to disk. Log saves are mirrored to the other page via `__syncLogs`.
-  - `resize` (panel or Island height), `showPanel`, `hidePanel`, `clock` (menu bar text), `notice` (show or clear the Island), `notify`.
+  - `resize` (panel or Island height), `showPanel`, `hidePanel`, `clock` (menu bar text), `notice` (show or clear the Island), `edges` (`mode`: `flash`, `paused` or `off`), `notify`.
   - `openDashboard` (with a `tab`), `quit`, `copy`, `csv`.
   - Dashboard settings: `setLaunchAtLogin`, `chooseLogFolder`, `revealLogFolder`, `checkUpdates`; answered with `settingsChanged({...})`.
 - **App to page:** `start()` (the ⌃⌥Space shortcut), `tick()`, `panelVisible()`, `noticeAction()`, `__syncLogs()`, `settingsChanged()`, `showTab()`.
@@ -42,6 +42,8 @@
 - A finished block asks *Log it / Keep going*. Log it asks the topic, then *Take break / Start Focus*. Keep going adds a 30-minute block, logged as one session with the first; ending it early asks *Log it / Keep going* again.
 - Ending a Pomodoro early isn't logged; count-up under a minute isn't logged; breaks aren't logged. A finished break asks *Start Focus / +5 min*.
 - A session running when the app quits comes back paused, counting time up to the last save.
+- **Locking the Mac, closing the lid, sleeping or switching user pauses focus** (`lockPause()` in the panel, called by the app). The status line reads *Paused when the Mac locked*; only Resume starts it again, and unlocking or waking does nothing. Breaks keep running: they're time away anyway. If the notice is missed because the page froze first, a tick more than 90 seconds after the last one counts only up to that tick and pauses, so a sleeping Mac never counts as focus and never finishes a block. `resumeFocus()`, `endFocus()` and `beginFocus()` clear `lockPaused`.
+- **Screen edges:** every screen gets a blue flash at the edges (a 2pt border and a 55%-to-clear glow, 70pt deep) for about 3 seconds when a block starts (Clock in, Start focus, the shortcut, the nudge's Let's start, Keep going) and when one ends (a finished Pomodoro block, next to the chime, or a count-up long enough to log). While focus is paused, by the button or by a lock, the edges stay amber until Resume or End focus. The overlays ignore clicks, never take focus, and sit over full-screen apps on every space; Reduce Motion skips the fades.
 - After 30 minutes idle (no timer, no break, no open question) the panel sends a `nudge`; the app posts a notification in the `NUDGE` category, whose **Let's start** action calls `startCountUp()`. It repeats every 30 minutes while idle.
 
 ## Design
@@ -77,7 +79,7 @@
 ## Testing
 
 - Browser previews: `python3 -m http.server 8765 --directory src`, then:
-  - `panel.html?demo` (focusing), `?demo=idle`, `?demo=paused`, `?demo=break`, `?demo=done`, `?demo=topic`
+  - `panel.html?demo` (focusing), `?demo=idle`, `?demo=paused`, `?demo=locked`, `?demo=break`, `?demo=done`, `?demo=topic`
   - `dashboard.html?demo&tab=progress`
   - `island.html?demo=break`, `?demo=done`, `?demo=topic`, `?demo=bed`
 - The real Island, without a real session: restart the app with a test question. It waits for the old copy to exit and retries `open`, which fails with error -600 while macOS is still closing the app. Any button just closes the Island; nothing is logged and the timer isn't touched.
@@ -85,6 +87,7 @@
   osascript -e 'quit app "Tide"'; while pgrep -xq "Tide"; do sleep 0.2; done; until open -a "Tide" --args --test-island done 2>/dev/null; do sleep 0.5; done    # or break, topic, badge
   ```
   - `dashboard.html?demo` (two weeks of sample sessions), `&tab=sessions`, `&tab=settings`
+- Screen edges without a session: `open -a "Tide" --args --test-edges flash` (or `paused`, which shows for 5 seconds, then goes). They show on every screen, also over a full-screen app, and clicks pass through.
 - In a browser, data is kept in localStorage, not in your real log.
 - After `./build.sh --install`, check the real app: the panel opens from the menu bar, a session logs, and the timer keeps running with the panel closed.
 - README images: serve the project root (`python3 -m http.server 8765`) and render with headless Chrome.

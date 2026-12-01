@@ -27,6 +27,8 @@ A focus timer that lives in your Mac's menu bar. Click the time in the menu bar 
 
 - **Lives in the menu bar.** The running time sits next to a timer icon, with a filling circle (◔ ◑ ◕) for Pomodoro blocks. Click it to open the panel; click anywhere else to close it.
 - **Timer:** click the big time to switch between count up and Pomodoro blocks of 30, 60 or 90 minutes (with a 5, 15 or 20 minute break). Pause to see **Resume** and **End focus**. Need a break? End focus and start again when you're back; breaks aren't logged.
+- **Screen edges:** every screen flashes blue at the edges when a block starts and ends, and stays amber while you're paused.
+- **Pause when you're away:** locking the Mac, closing the lid or sleeping pauses focus, so a session left alone doesn't count the hours you were gone. Only **Resume** starts it again.
 - **When a block or break ends** with the panel closed, **the Island**, a card dropping from the notch, drops down with a sound and stays until you answer:
   - *Focus complete:* **Log it** (type the topic right there, then choose a break or another block) or **Keep going** (30 more minutes, logged together).
   - *Break complete:* **Start Focus** or **+5 min**.
